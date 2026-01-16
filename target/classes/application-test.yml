@@ -1,0 +1,38 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+  sql:
+    init:
+      mode: never  # Don't load data.sql in tests
+
+# JWT Configuration for tests
+jwt:
+  secret: test-secret-key-for-jwt-token-generation-minimum-32-characters
+  expiration: 3600
+
+# Notification Configuration for tests
+notification:
+  channels:
+    email:
+      enabled: true
+      endpoint: http://localhost:8081/api/email
+    sms:
+      enabled: true
+      endpoint: http://localhost:8081/api/sms
+  retry:
+    max-attempts: 3
+    initial-interval: 100      # Shorter for tests
+    multiplier: 1.0            # No backoff in tests
+    max-interval: 100
+
+# Logging - quieter for tests
+logging:
+  level:
+    root: WARN
+    com.example: INFO
