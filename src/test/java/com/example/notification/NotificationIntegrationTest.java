@@ -5,6 +5,7 @@ import com.example.notification.entity.NotificationLog;
 import com.example.notification.entity.NotificationStatus;
 import com.example.notification.repository.NotificationLogRepository;
 import com.example.order.dto.CreateOrderRequest;
+import com.example.order.dto.OrderItemRequest;
 import com.example.order.dto.UpdateStatusRequest;
 import com.example.order.entity.OrderStatus;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -82,8 +83,15 @@ class NotificationIntegrationTest {
                 .customerId("CUST001")
                 .customerEmail("test@example.com")
                 .customerPhone("13800138000")
-                .totalAmount(BigDecimal.valueOf(99.99))
                 .description("Test order")
+                .items(List.of(
+                        OrderItemRequest.builder()
+                                .productId("PROD001")
+                                .productName("Test Product")
+                                .quantity(1)
+                                .unitPrice(BigDecimal.valueOf(99.99))
+                                .build()
+                ))
                 .build();
 
         // When: Create order
@@ -124,7 +132,14 @@ class NotificationIntegrationTest {
                 .customerId("CUST002")
                 .customerEmail("test2@example.com")
                 .customerPhone("13900139000")
-                .totalAmount(BigDecimal.valueOf(199.99))
+                .items(List.of(
+                        OrderItemRequest.builder()
+                                .productId("PROD002")
+                                .productName("Test Product 2")
+                                .quantity(2)
+                                .unitPrice(BigDecimal.valueOf(99.99))
+                                .build()
+                ))
                 .build();
 
         MvcResult createResult = mockMvc.perform(post("/api/v1/orders")
@@ -177,7 +192,14 @@ class NotificationIntegrationTest {
                 .customerId("CUST003")
                 .customerEmail("test3@example.com")
                 .customerPhone("13700137000")
-                .totalAmount(BigDecimal.valueOf(299.99))
+                .items(List.of(
+                        OrderItemRequest.builder()
+                                .productId("PROD003")
+                                .productName("Test Product 3")
+                                .quantity(3)
+                                .unitPrice(BigDecimal.valueOf(99.99))
+                                .build()
+                ))
                 .build();
 
         // When: Create order
@@ -218,7 +240,14 @@ class NotificationIntegrationTest {
         // Create order without email and phone
         CreateOrderRequest request = CreateOrderRequest.builder()
                 .customerId("CUST004")
-                .totalAmount(BigDecimal.valueOf(99.99))
+                .items(List.of(
+                        OrderItemRequest.builder()
+                                .productId("PROD004")
+                                .productName("Test Product 4")
+                                .quantity(1)
+                                .unitPrice(BigDecimal.valueOf(99.99))
+                                .build()
+                ))
                 .build();
 
         // When: Create order

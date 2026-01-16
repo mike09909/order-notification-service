@@ -2,6 +2,7 @@ package com.example.order.controller;
 
 import com.example.auth.service.JwtService;
 import com.example.order.dto.CreateOrderRequest;
+import com.example.order.dto.OrderItemRequest;
 import com.example.order.dto.UpdateStatusRequest;
 import com.example.order.entity.OrderStatus;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -18,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -45,6 +47,20 @@ class OrderControllerTest {
         token = jwtService.generateToken("testuser");
     }
 
+    /**
+     * Helper method to create a default item list.
+     */
+    private List<OrderItemRequest> createDefaultItems() {
+        return List.of(
+                OrderItemRequest.builder()
+                        .productId("PROD001")
+                        .productName("Test Product")
+                        .quantity(1)
+                        .unitPrice(BigDecimal.valueOf(99.99))
+                        .build()
+        );
+    }
+
     @Nested
     @DisplayName("POST /api/v1/orders")
     class CreateOrderTests {
@@ -56,8 +72,21 @@ class OrderControllerTest {
                     .customerId("CUST001")
                     .customerEmail("test@example.com")
                     .customerPhone("13800138000")
-                    .totalAmount(BigDecimal.valueOf(99.99))
                     .description("Test order")
+                    .items(List.of(
+                            OrderItemRequest.builder()
+                                    .productId("PROD001")
+                                    .productName("Laptop")
+                                    .quantity(1)
+                                    .unitPrice(BigDecimal.valueOf(999.99))
+                                    .build(),
+                            OrderItemRequest.builder()
+                                    .productId("PROD002")
+                                    .productName("Mouse")
+                                    .quantity(2)
+                                    .unitPrice(BigDecimal.valueOf(29.99))
+                                    .build()
+                    ))
                     .build();
 
             mockMvc.perform(post("/api/v1/orders")
@@ -67,7 +96,10 @@ class OrderControllerTest {
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.orderNumber").exists())
                     .andExpect(jsonPath("$.status").value("CREATED"))
-                    .andExpect(jsonPath("$.customerId").value("CUST001"));
+                    .andExpect(jsonPath("$.customerId").value("CUST001"))
+                    .andExpect(jsonPath("$.items").isArray())
+                    .andExpect(jsonPath("$.items.length()").value(2))
+                    .andExpect(jsonPath("$.totalAmount").value(1059.97));
         }
 
         @Test
@@ -75,7 +107,7 @@ class OrderControllerTest {
         void shouldReturn400WhenCustomerIdMissing() throws Exception {
             CreateOrderRequest request = CreateOrderRequest.builder()
                     .customerEmail("test@example.com")
-                    .totalAmount(BigDecimal.valueOf(99.99))
+                    .items(createDefaultItems())
                     .build();
 
             mockMvc.perform(post("/api/v1/orders")
@@ -87,10 +119,27 @@ class OrderControllerTest {
         }
 
         @Test
+        @DisplayName("Should return 400 when items are missing")
+        void shouldReturn400WhenItemsMissing() throws Exception {
+            CreateOrderRequest request = CreateOrderRequest.builder()
+                    .customerId("CUST001")
+                    .customerEmail("test@example.com")
+                    .build();
+
+            mockMvc.perform(post("/api/v1/orders")
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString("item")));
+        }
+
+        @Test
         @DisplayName("Should return 403 without token")
         void shouldReturn403WithoutToken() throws Exception {
             CreateOrderRequest request = CreateOrderRequest.builder()
                     .customerId("CUST001")
+                    .items(createDefaultItems())
                     .build();
 
             mockMvc.perform(post("/api/v1/orders")
@@ -105,13 +154,13 @@ class OrderControllerTest {
     class GetOrderTests {
 
         @Test
-        @DisplayName("Should return order when found")
+        @DisplayName("Should return order with items when found")
         void shouldReturnOrderWhenFound() throws Exception {
             // First create an order
             CreateOrderRequest createRequest = CreateOrderRequest.builder()
                     .customerId("CUST001")
                     .customerEmail("test@example.com")
-                    .totalAmount(BigDecimal.valueOf(99.99))
+                    .items(createDefaultItems())
                     .build();
 
             MvcResult createResult = mockMvc.perform(post("/api/v1/orders")
@@ -129,7 +178,9 @@ class OrderControllerTest {
                             .header("Authorization", "Bearer " + token))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(orderId))
-                    .andExpect(jsonPath("$.customerId").value("CUST001"));
+                    .andExpect(jsonPath("$.customerId").value("CUST001"))
+                    .andExpect(jsonPath("$.items").isArray())
+                    .andExpect(jsonPath("$.items.length()").value(1));
         }
 
         @Test
@@ -154,7 +205,14 @@ class OrderControllerTest {
             CreateOrderRequest createRequest = CreateOrderRequest.builder()
                     .customerId("CUST002")
                     .customerEmail("test@example.com")
-                    .totalAmount(BigDecimal.valueOf(199.99))
+                    .items(List.of(
+                            OrderItemRequest.builder()
+                                    .productId("PROD001")
+                                    .productName("Test Product")
+                                    .quantity(2)
+                                    .unitPrice(BigDecimal.valueOf(99.99))
+                                    .build()
+                    ))
                     .build();
 
             MvcResult result = mockMvc.perform(post("/api/v1/orders")
@@ -227,7 +285,14 @@ class OrderControllerTest {
                 CreateOrderRequest request = CreateOrderRequest.builder()
                         .customerId("SEARCH_CUST")
                         .customerEmail("search" + i + "@example.com")
-                        .totalAmount(BigDecimal.valueOf(100 + i))
+                        .items(List.of(
+                                OrderItemRequest.builder()
+                                        .productId("PROD00" + i)
+                                        .productName("Product " + i)
+                                        .quantity(1)
+                                        .unitPrice(BigDecimal.valueOf(100 + i))
+                                        .build()
+                        ))
                         .build();
 
                 mockMvc.perform(post("/api/v1/orders")

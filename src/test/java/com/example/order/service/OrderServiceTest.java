@@ -3,9 +3,11 @@ package com.example.order.service;
 import com.example.common.exception.InvalidStatusTransitionException;
 import com.example.common.exception.OrderNotFoundException;
 import com.example.order.dto.CreateOrderRequest;
+import com.example.order.dto.OrderItemRequest;
 import com.example.order.dto.OrderResponse;
 import com.example.order.dto.UpdateStatusRequest;
 import com.example.order.entity.Order;
+import com.example.order.entity.OrderItem;
 import com.example.order.entity.OrderStatus;
 import com.example.order.event.OrderStatusChangedEvent;
 import com.example.order.repository.OrderRepository;
@@ -21,6 +23,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,13 +57,26 @@ class OrderServiceTest {
                     .customerId("CUST001")
                     .customerEmail("test@example.com")
                     .customerPhone("13800138000")
-                    .totalAmount(BigDecimal.valueOf(99.99))
                     .description("Test order")
+                    .items(List.of(
+                            OrderItemRequest.builder()
+                                    .productId("PROD001")
+                                    .productName("Laptop")
+                                    .quantity(1)
+                                    .unitPrice(BigDecimal.valueOf(999.99))
+                                    .build(),
+                            OrderItemRequest.builder()
+                                    .productId("PROD002")
+                                    .productName("Mouse")
+                                    .quantity(2)
+                                    .unitPrice(BigDecimal.valueOf(29.99))
+                                    .build()
+                    ))
                     .build();
         }
 
         @Test
-        @DisplayName("Should create order with CREATED status")
+        @DisplayName("Should create order with CREATED status and items")
         void shouldCreateOrderWithCreatedStatus() {
             // Given
             when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
@@ -75,6 +92,8 @@ class OrderServiceTest {
             assertThat(response.getStatus()).isEqualTo(OrderStatus.CREATED);
             assertThat(response.getCustomerId()).isEqualTo("CUST001");
             assertThat(response.getOrderNumber()).startsWith("ORD-");
+            assertThat(response.getItems()).hasSize(2);
+            assertThat(response.getTotalAmount()).isEqualByComparingTo("1059.97");
 
             verify(orderRepository).save(any(Order.class));
         }
@@ -107,7 +126,7 @@ class OrderServiceTest {
     class GetOrderTests {
 
         @Test
-        @DisplayName("Should return order when found")
+        @DisplayName("Should return order with items when found")
         void shouldReturnOrderWhenFound() {
             // Given
             Order order = Order.builder()
@@ -115,7 +134,18 @@ class OrderServiceTest {
                     .orderNumber("ORD-001")
                     .customerId("CUST001")
                     .status(OrderStatus.CREATED)
+                    .items(new ArrayList<>())
                     .build();
+            OrderItem item = OrderItem.builder()
+                    .id(1L)
+                    .order(order)
+                    .productId("PROD001")
+                    .productName("Test Product")
+                    .quantity(1)
+                    .unitPrice(BigDecimal.valueOf(99.99))
+                    .build();
+            order.getItems().add(item);
+
             when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
 
             // When
@@ -124,6 +154,8 @@ class OrderServiceTest {
             // Then
             assertThat(response.getId()).isEqualTo(1L);
             assertThat(response.getOrderNumber()).isEqualTo("ORD-001");
+            assertThat(response.getItems()).hasSize(1);
+            assertThat(response.getTotalAmount()).isEqualByComparingTo("99.99");
         }
 
         @Test
@@ -152,6 +184,7 @@ class OrderServiceTest {
                     .orderNumber("ORD-001")
                     .customerId("CUST001")
                     .status(OrderStatus.CREATED)
+                    .items(new ArrayList<>())
                     .build();
         }
 

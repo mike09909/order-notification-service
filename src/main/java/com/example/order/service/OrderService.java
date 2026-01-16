@@ -3,10 +3,12 @@ package com.example.order.service;
 import com.example.common.exception.InvalidStatusTransitionException;
 import com.example.common.exception.OrderNotFoundException;
 import com.example.order.dto.CreateOrderRequest;
+import com.example.order.dto.OrderItemRequest;
 import com.example.order.dto.OrderResponse;
 import com.example.order.dto.OrderSearchCriteria;
 import com.example.order.dto.UpdateStatusRequest;
 import com.example.order.entity.Order;
+import com.example.order.entity.OrderItem;
 import com.example.order.entity.OrderStatus;
 import com.example.order.event.OrderStatusChangedEvent;
 import com.example.order.repository.OrderRepository;
@@ -46,18 +48,29 @@ public class OrderService {
                 .customerId(request.getCustomerId())
                 .customerEmail(request.getCustomerEmail())
                 .customerPhone(request.getCustomerPhone())
-                .totalAmount(request.getTotalAmount())
                 .description(request.getDescription())
                 .status(OrderStatus.CREATED)
                 .build();
 
-        order = orderRepository.save(order);
-        log.info("Order created: {}", order.getOrderNumber());
+        // Map request items to entities
+        for (OrderItemRequest itemRequest : request.getItems()) {
+            OrderItem item = OrderItem.builder()
+                    .order(order)
+                    .productId(itemRequest.getProductId())
+                    .productName(itemRequest.getProductName())
+                    .quantity(itemRequest.getQuantity())
+                    .unitPrice(itemRequest.getUnitPrice())
+                    .build();
+            order.getItems().add(item);
+        }
+
+        Order savedOrder = orderRepository.save(order);
+        log.info("Order created: {} with {} items", savedOrder.getOrderNumber(), savedOrder.getItems().size());
 
         // Publish event after transaction commits
-        eventPublisher.publishEvent(OrderStatusChangedEvent.created(order));
+        eventPublisher.publishEvent(OrderStatusChangedEvent.created(savedOrder));
 
-        return OrderResponse.fromEntity(order);
+        return OrderResponse.fromEntity(savedOrder);
     }
 
     /**

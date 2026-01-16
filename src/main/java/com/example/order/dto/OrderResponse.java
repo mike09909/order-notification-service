@@ -11,6 +11,8 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Response payload for order operations.
@@ -46,6 +48,9 @@ public class OrderResponse {
     @Schema(description = "Order description")
     private String description;
 
+    @Schema(description = "Order items")
+    private List<OrderItemResponse> items;
+
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss'Z'")
     @Schema(description = "Created timestamp")
     private LocalDateTime createdAt;
@@ -58,6 +63,12 @@ public class OrderResponse {
      * Convert Order entity to OrderResponse DTO.
      */
     public static OrderResponse fromEntity(Order order) {
+        List<OrderItemResponse> itemResponses = order.getItems() != null
+                ? order.getItems().stream()
+                    .map(OrderItemResponse::fromEntity)
+                    .collect(Collectors.toList())
+                : List.of();
+
         return OrderResponse.builder()
                 .id(order.getId())
                 .orderNumber(order.getOrderNumber())
@@ -67,6 +78,7 @@ public class OrderResponse {
                 .status(order.getStatus())
                 .totalAmount(order.getTotalAmount())
                 .description(order.getDescription())
+                .items(itemResponses)
                 .createdAt(order.getCreatedAt())
                 .updatedAt(order.getUpdatedAt())
                 .build();

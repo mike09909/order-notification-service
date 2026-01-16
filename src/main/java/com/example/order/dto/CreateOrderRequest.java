@@ -1,15 +1,16 @@
 package com.example.order.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * Request payload for creating a new order.
@@ -32,10 +33,11 @@ public class CreateOrderRequest {
     @Schema(description = "Customer phone for SMS notifications", example = "13800138000")
     private String customerPhone;
 
-    @Positive(message = "Total amount must be positive")
-    @Schema(description = "Order total amount", example = "299.99")
-    private BigDecimal totalAmount;
-
     @Schema(description = "Order description", example = "Electronics order")
     private String description;
+
+    @NotEmpty(message = "At least one item is required")
+    @Valid
+    @Schema(description = "Order items")
+    private List<OrderItemRequest> items;
 }
