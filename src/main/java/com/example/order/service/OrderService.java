@@ -1,5 +1,6 @@
 package com.example.order.service;
 
+import com.example.common.constants.AppConstants;
 import com.example.common.exception.InvalidStatusTransitionException;
 import com.example.common.exception.OrderNotFoundException;
 import com.example.order.dto.CreateOrderRequest;
@@ -27,6 +28,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Service for order management operations.
+ * Handles order creation, retrieval, status updates, and search functionality.
  */
 @Slf4j
 @Service
@@ -39,7 +41,10 @@ public class OrderService {
     private final AtomicLong orderSequence = new AtomicLong(0);
 
     /**
-     * Create a new order.
+     * Creates a new order with the specified items.
+     *
+     * @param request the order creation request containing customer info and items
+     * @return the created order response
      */
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest request) {
@@ -74,7 +79,11 @@ public class OrderService {
     }
 
     /**
-     * Get order by ID.
+     * Retrieves an order by its ID.
+     *
+     * @param id the order ID
+     * @return the order response
+     * @throws OrderNotFoundException if order not found
      */
     @Transactional(readOnly = true)
     public OrderResponse getOrderById(Long id) {
@@ -84,7 +93,14 @@ public class OrderService {
     }
 
     /**
-     * Update order status.
+     * Updates the status of an existing order.
+     * Validates the status transition before applying.
+     *
+     * @param id the order ID
+     * @param request the status update request
+     * @return the updated order response
+     * @throws OrderNotFoundException if order not found
+     * @throws InvalidStatusTransitionException if status transition is not allowed
      */
     @Transactional
     public OrderResponse updateStatus(Long id, UpdateStatusRequest request) {
@@ -109,7 +125,11 @@ public class OrderService {
     }
 
     /**
-     * Search orders with pagination and filtering.
+     * Searches orders with pagination and filtering.
+     *
+     * @param criteria the search criteria
+     * @param pageable the pagination parameters
+     * @return a page of matching orders
      */
     @Transactional(readOnly = true)
     public Page<OrderResponse> searchOrders(OrderSearchCriteria criteria, Pageable pageable) {
@@ -119,11 +139,13 @@ public class OrderService {
     }
 
     /**
-     * Generate a unique order number.
+     * Generates a unique order number in format: ORD-YYYYMMDD-XXXX.
+     *
+     * @return the generated order number
      */
     private String generateOrderNumber() {
-        String datePrefix = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String datePrefix = LocalDate.now().format(DateTimeFormatter.ofPattern(AppConstants.OrderFormat.DATE_FORMAT));
         long sequence = orderSequence.incrementAndGet();
-        return String.format("ORD-%s-%04d", datePrefix, sequence);
+        return String.format(AppConstants.OrderFormat.ORDER_NUMBER_PATTERN, datePrefix, sequence);
     }
 }

@@ -1,5 +1,6 @@
 package com.example.notification.service;
 
+import com.example.common.constants.AppConstants;
 import com.example.notification.channel.NotificationChannel;
 import com.example.notification.channel.NotificationChannel.NotificationPayload;
 import com.example.notification.config.NotificationProperties;
@@ -17,6 +18,7 @@ import java.util.List;
 
 /**
  * Service for managing notification delivery across multiple channels.
+ * Handles the orchestration of notifications through email, SMS, and other configured channels.
  */
 @Slf4j
 @Service
@@ -29,7 +31,10 @@ public class NotificationService {
     private final NotificationProperties properties;
 
     /**
-     * Send notifications for an order through all enabled channels.
+     * Sends notifications for an order through all enabled and applicable channels.
+     *
+     * @param order the order to notify about
+     * @param eventType the type of event (e.g., CREATED, STATUS_CHANGED)
      */
     public void sendNotifications(Order order, String eventType) {
         log.info("Processing notifications for order {} (event: {})", order.getOrderNumber(), eventType);
@@ -101,7 +106,8 @@ public class NotificationService {
         logEntry.setStatus(NotificationStatus.FAILED);
         logEntry.setRetryCount(properties.getRetry().getMaxAttempts());
         logEntry.setErrorMessage(errorMessage != null ?
-                errorMessage.substring(0, Math.min(errorMessage.length(), 500)) : "Unknown error");
+                errorMessage.substring(0, Math.min(errorMessage.length(), AppConstants.Notification.MAX_ERROR_MESSAGE_LENGTH))
+                : AppConstants.Notification.UNKNOWN_ERROR);
         notificationLogRepository.save(logEntry);
     }
 }

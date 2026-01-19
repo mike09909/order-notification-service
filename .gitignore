@@ -24,3 +24,6 @@ Thumbs.db
 
 # Local configuration
 application-local.yml
+
+# Interview preparation (personal)
+docs/INTERVIEW_PREP.md
