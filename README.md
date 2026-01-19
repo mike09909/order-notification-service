@@ -12,7 +12,7 @@ A production-grade order processing and notification system built with Spring Bo
 
 ```bash
 # 1. Build and run
-mvn spring-boot:run
+./mvnw spring-boot:run
 
 # 2. Open Swagger UI
 open http://localhost:8080/swagger-ui.html
@@ -98,11 +98,11 @@ src/main/java/com/example/
 
 ```bash
 # Clone the repository
-git clone <repository-url>
-cd order-notification-system
+git clone git@github.com:mike09909/order-notification-service.git
+cd order-notification-service
 
-# Build and run
-mvn spring-boot:run
+# Build and run (no Maven installation required)
+./mvnw spring-boot:run
 ```
 
 The application starts at `http://localhost:8080`
@@ -312,10 +312,10 @@ BUILD SUCCESS
 
 ```bash
 # Run all tests
-mvn test
+./mvnw test
 
 # Run with coverage report
-mvn test jacoco:report
+./mvnw test jacoco:report
 
 # View coverage report
 open target/site/jacoco/index.html
@@ -362,7 +362,6 @@ jwt:
 |----------|-------------|
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Detailed system design with diagrams |
 | [TEST_REPORT.md](docs/TEST_REPORT.md) | Complete test coverage report |
-| [INTERVIEW_PREP.md](docs/INTERVIEW_PREP.md) | Technical Q&A reference |
 
 ## License
 
