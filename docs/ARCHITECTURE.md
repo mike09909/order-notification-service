@@ -604,9 +604,9 @@ flowchart LR
     end
 
     subgraph "Notification Module"
-        EL[EventListener<br/>@Async]
+        EL["EventListener @Async"]
         NS[NotificationService]
-        SENDER[NotificationSender<br/>@Retryable]
+        SENDER["NotificationSender @Retryable"]
     end
 
     subgraph "External"
